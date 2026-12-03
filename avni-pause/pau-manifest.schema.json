@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avni:pause:manifest:0.1",
+  "title": "AVNI PAUSE manifest (manifest.json inside a .pau file)",
+  "description": "Draft v0.1, REQ-PAUSE-03-12-2026-01. PROPOSED, not yet implemented.",
+  "type": "object",
+  "required": ["format", "format_version", "pause_id", "name", "created", "source", "parts", "encryption"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "application/vnd.avni.pause+zip" },
+    "format_version": { "type": "string", "pattern": "^0\\.1$" },
+    "pause_id": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Display name, e.g. Ravi1" },
+    "created": {
+      "type": "object",
+      "required": ["local", "utc"],
+      "properties": {
+        "local": { "type": "string", "pattern": "^\\d{2}-\\d{2}-\\d{4} \\d{2}:\\d{2}:\\d{2}$", "description": "dd-mm-yyyy HH:mm:ss" },
+        "utc": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["machine_fingerprint", "windows_build", "pause_app_version"],
+      "properties": {
+        "machine_fingerprint": { "type": "string", "description": "SHA-256 of machine GUID + user SID. Never the raw values." },
+        "windows_build": { "type": "string" },
+        "pause_app_version": { "type": "string" },
+        "monitors": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "capture": {
+      "type": "object",
+      "properties": {
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "warnings_accepted": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "component", "sha256", "bytes", "encrypted"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^(parts|blobs)/" },
+          "component": {
+            "enum": ["windows", "browser", "office", "explorer", "terminal", "agents", "avni-engines", "transfers", "refs", "blob"]
+          },
+          "adapter": { "type": "string", "description": "Adapter name and the app version it was tested on, e.g. excel@16.0.19127" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "encrypted": { "type": "boolean" },
+          "items": {
+            "type": "object",
+            "properties": {
+              "full": { "type": "integer", "minimum": 0 },
+              "partial": { "type": "integer", "minimum": 0 },
+              "unsupported": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "store_links": {
+      "type": "array",
+      "description": "Large items kept in the shared content-addressed store instead of inside this file.",
+      "items": {
+        "type": "object",
+        "required": ["sha256", "bytes", "purpose"],
+        "properties": {
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "purpose": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "encryption": {
+      "type": "object",
+      "required": ["scheme"],
+      "properties": {
+        "scheme": { "enum": ["none", "aes-256-gcm"] },
+        "key_protection": {
+          "type": "array",
+          "items": { "enum": ["dpapi-currentuser", "passphrase-argon2id"] }
+        }
+      },
+      "additionalProperties": false
+    },
+    "agent_safety": {
+      "type": "object",
+      "description": "Section 5 of DESIGN.md. Restore must never auto-continue a session listed here.",
+      "properties": {
+        "sessions_running_at_capture": { "type": "integer", "minimum": 0 },
+        "auto_continue": { "const": false }
+      },
+      "additionalProperties": false
+    }
+  }
+}
